@@ -1,0 +1,101 @@
+name: Custom Windows Desktop
+
+on:
+  push:
+    branches:
+      - custom/main
+    tags:
+      - "custom-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: custom-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    name: Build Windows installer (x64)
+    runs-on: windows-latest
+    defaults:
+      run:
+        # pnpm 12 on Windows must be invoked through cmd in this workflow.
+        shell: cmd
+    env:
+      PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: "false"
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        # Match the upstream desktop build's Windows dependency setup.
+        run: pnpm install --frozen-lockfile --cpu=x64,arm64
+
+      - name: Build and package the Windows application
+        uses: ./.github/actions/build-electron
+        with:
+          os: windows
+          arch: x64
+          shell: cmd
+          forge_platform: win32
+
+      - name: Upload Windows installers
+        uses: actions/upload-artifact@v7
+        with:
+          name: TriliumNotes-windows-x64
+          path: apps/desktop/upload/*.*
+          if-no-files-found: error
+          retention-days: 30
+
+  publish-release:
+    name: Publish custom Windows release
+    if: startsWith(github.ref, 'refs/tags/custom-v')
+    needs: build-windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download Windows installers
+        uses: actions/download-artifact@v8
+        with:
+          name: TriliumNotes-windows-x64
+          path: release-assets
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Trilium Notes ${{ github.ref_name }} (Windows x64)
+          body: |
+            Custom Windows x64 desktop build from `ljw-1997/Trilium`.
+
+            - Source branch: `custom/main`
+            - Release tag: `${{ github.ref_name }}`
+            - Base application version: see the version embedded in the installer.
+
+            Assets:
+            - `.exe`: Windows installer.
+            - `.zip`: portable packaged application, when produced by Electron Forge.
+
+            This build is not code-signed unless Windows signing is configured for this repository.
+          draft: false
+          prerelease: false
+          make_latest: true
+          fail_on_unmatched_files: true
+          files: release-assets/*
+
