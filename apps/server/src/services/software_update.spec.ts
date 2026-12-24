@@ -201,10 +201,12 @@ describe("skippedSoftwareUpdateVersion", () => {
 });
 
 describe("parseLatestVersion", () => {
-    it("strips the tag prefix, and ignores payloads without a usable tag", async () => {
+    it("strips upstream and Fork tag prefixes, and ignores unusable tags", async () => {
         const { parseLatestVersion } = await import("./software_update.js");
         expect(parseLatestVersion({ tag_name: "v0.104.1" })).toBe("0.104.1");
+        expect(parseLatestVersion({ tag_name: "custom-v0.104.1" })).toBe("0.104.1");
         expect(parseLatestVersion({ tag_name: "0.104.1" })).toBe("0.104.1");
+        expect(parseLatestVersion({ tag_name: "custom-vnext" })).toBeUndefined();
         expect(parseLatestVersion({})).toBeUndefined();
         expect(parseLatestVersion(undefined)).toBeUndefined();
         expect(parseLatestVersion({ tag_name: 104 })).toBeUndefined();
