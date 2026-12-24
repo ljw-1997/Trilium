@@ -94,7 +94,7 @@ function registerSoftwareUpdateHandler() {
     });
 }
 
-const RELEASES_PAGE_URL = "https://github.com/TriliumNext/Trilium/releases/latest";
+const RELEASES_PAGE_URL = "https://github.com/ljw-1997/Trilium/releases/latest";
 
 /** Starts the part of the system notifications that runs in a window of the desktop application. */
 function startSystemNotifications() {
