@@ -6,12 +6,14 @@ on:
       - stable
       - standalone
       - "release/*"
+      - "custom/main"
   pull_request:
     branches:
       - main
       - stable
       - standalone
       - "release/*"
+      - "custom/main"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

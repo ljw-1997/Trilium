@@ -3,7 +3,7 @@ import { app_info, events, getLog, notifications, options, utils } from "@triliu
 import { t } from "i18next";
 
 /** GitHub's "latest release" endpoint, which already excludes drafts and pre-releases. */
-export const RELEASES_API_URL = "https://api.github.com/repos/TriliumNext/Trilium/releases/latest";
+export const RELEASES_API_URL = "https://api.github.com/repos/ljw-1997/Trilium/releases/latest";
 
 /** How often to check for a newer release, in milliseconds. */
 export const UPDATE_CHECK_INTERVAL = 8 * 60 * 60 * 1000;
@@ -42,10 +42,15 @@ export function startSoftwareUpdateCheck() {
     });
 }
 
-/** Reads the version off a GitHub release payload, stripping the tag prefix (`v0.104.1` → `0.104.1`). */
+/** Reads a version from an upstream (`v0.104.1`) or Fork (`custom-v0.104.1`) release tag. */
 export function parseLatestVersion(payload: unknown): string | undefined {
     const tagName = (payload as { tag_name?: unknown } | null | undefined)?.tag_name;
-    return typeof tagName === "string" ? tagName.replace(/^v/, "") : undefined;
+    if (typeof tagName !== "string") {
+        return undefined;
+    }
+
+    const version = tagName.replace(/^(?:custom-)?v/, "");
+    return /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version) ? version : undefined;
 }
 
 async function checkForUpdate() {

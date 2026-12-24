@@ -84,6 +84,7 @@ describe("startSoftwareUpdateCheck", () => {
     it("shows a newer release as a built-in transient notification with a link to the release notes", async () => {
         const { RELEASES_API_URL } = await start();
 
+        expect(RELEASES_API_URL).toBe("https://api.github.com/repos/ljw-1997/Trilium/releases/latest");
         expect(fetchMock).toHaveBeenCalledWith(RELEASES_API_URL);
         expect(ctrl.putTransient).toHaveBeenCalledOnce();
         const [ id, input, producer ] = ctrl.putTransient.mock.calls[0];
@@ -96,6 +97,17 @@ describe("startSoftwareUpdateCheck", () => {
                 { id: "release-notes", caption: "notifications.software-update-release-notes" },
                 { id: "skip:0.104.1", caption: "notifications.software-update-skip" }
             ]
+        });
+    });
+
+    it("recognizes custom Fork release tags during the update check", async () => {
+        fetchMock.mockResolvedValue({ json: async () => ({ tag_name: "custom-v0.104.1" }) });
+
+        await start();
+
+        expect(ctrl.putTransient).toHaveBeenCalledOnce();
+        expect(ctrl.putTransient.mock.calls[0][1]).toMatchObject({
+            title: `notifications.software-update-title {"version":"0.104.1"}`
         });
     });
 
@@ -201,10 +213,12 @@ describe("skippedSoftwareUpdateVersion", () => {
 });
 
 describe("parseLatestVersion", () => {
-    it("strips the tag prefix, and ignores payloads without a usable tag", async () => {
+    it("strips upstream and Fork tag prefixes, and ignores unusable tags", async () => {
         const { parseLatestVersion } = await import("./software_update.js");
         expect(parseLatestVersion({ tag_name: "v0.104.1" })).toBe("0.104.1");
+        expect(parseLatestVersion({ tag_name: "custom-v0.104.1" })).toBe("0.104.1");
         expect(parseLatestVersion({ tag_name: "0.104.1" })).toBe("0.104.1");
+        expect(parseLatestVersion({ tag_name: "custom-vnext" })).toBeUndefined();
         expect(parseLatestVersion({})).toBeUndefined();
         expect(parseLatestVersion(undefined)).toBeUndefined();
         expect(parseLatestVersion({ tag_name: 104 })).toBeUndefined();
