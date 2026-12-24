@@ -1,5 +1,7 @@
 import type { TriliumNotification } from "@triliumnext/commons";
-import { REMINDER_HANDLER } from "@triliumnext/commons/src/lib/notifications.js";
+import {
+    REMINDER_HANDLER, SOFTWARE_UPDATE_NOTIFICATION
+} from "@triliumnext/commons/src/lib/notifications.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -205,6 +207,24 @@ describe("startAppAroundLayout", () => {
         await handler?.(context);
         expect(mocks.loadReminderActions).toHaveBeenCalledOnce();
         expect(mocks.handleReminderAction).toHaveBeenCalledExactlyOnceWith(context);
+    });
+
+    it("opens the Fork release page from the software update notice", async () => {
+        vi.spyOn(server, "get").mockResolvedValue([]);
+        const open = vi.spyOn(window, "open").mockImplementation(() => null);
+
+        await startAppAroundLayout(document.createElement("div"));
+        const handler = notificationStore.getActionHandler(SOFTWARE_UPDATE_NOTIFICATION);
+        expect(handler).toBeDefined();
+
+        await handler?.({
+            action: { id: "release-notes", caption: "Release notes" },
+            notification: {} as TriliumNotification
+        });
+        expect(open).toHaveBeenCalledWith("https://github.com/ljw-1997/Trilium/releases/latest");
+
+        await handler?.({ action: null, notification: {} as TriliumNotification });
+        expect(open).toHaveBeenCalledTimes(2);
     });
 
     it("adds the zoom of the window in the desktop app", async () => {
